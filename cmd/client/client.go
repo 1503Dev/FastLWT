@@ -26,8 +26,8 @@ func RunClient(cfg config.ConfigItem) {
 	localIP := cfg.LocalIP
 	localPort := cfg.PortLocal
 
-	if cfg.Local != "" {
-		host, portStr, err := net.SplitHostPort(cfg.Local)
+	if cfg.Source != "" {
+		host, portStr, err := net.SplitHostPort(cfg.Source)
 		if err == nil {
 			localIP = host
 			localPort, _ = strconv.Atoi(portStr)
@@ -50,13 +50,13 @@ func RunClient(cfg config.ConfigItem) {
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				connection2.HandleTCPForward(cfg.ServerAddress, remotePort, localPort, localIP, cfg.Name)
+				connection2.HandleTCPForward(cfg.ServerAddress, remotePort, localPort, localIP, cfg.Name, cfg.HTTPHeaders)
 			}()
 		} else if p == "udp" {
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				connection2.HandleUDPForward(cfg.ServerAddress, remotePort, localPort, localIP, cfg.Name)
+				connection2.HandleUDPForward(cfg.ServerAddress, remotePort, localPort, localIP, cfg.Name, cfg.HTTPHeaders)
 			}()
 		}
 	}

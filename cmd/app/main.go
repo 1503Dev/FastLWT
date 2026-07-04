@@ -3,10 +3,14 @@ package main
 import (
 	"FastLWT/cmd/client"
 	"FastLWT/cmd/config"
+	"FastLWT/cmd/console"
 	"FastLWT/cmd/i18n"
 	"FastLWT/cmd/logger"
 	"FastLWT/cmd/server"
+	"net"
 	"os"
+	"os/signal"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -28,7 +32,7 @@ func hideConsole() {
 
 func main() {
 	for _, arg := range os.Args {
-		if arg == "--hide" || arg == "-h" {
+		if arg == "--hide" {
 			hideConsole()
 			break
 		}
@@ -63,6 +67,24 @@ func main() {
 
 	for _, item := range items {
 		t := strings.ToLower(item.Type)
+		if t == "server" {
+			addr := item.Address
+			if addr == "" {
+				addr = "0.0.0.0"
+			}
+			port := item.Port
+			if port == 0 {
+				port = item.PortLocal
+			}
+			console.AddServer(console.ServerInfo{
+				Name: item.Name,
+				Addr: net.JoinHostPort(addr, strconv.Itoa(port)),
+			})
+		}
+	}
+
+	for _, item := range items {
+		t := strings.ToLower(item.Type)
 		if t == "" {
 			t = "client"
 		}
@@ -75,6 +97,51 @@ func main() {
 			}(item)
 		}
 	}
+
+	for _, item := range items {
+		t := strings.ToLower(item.Type)
+		if t == "" {
+			t = "client"
+		}
+		if t == "client" {
+			proto := item.Protocol
+			if proto == "" {
+				proto = "tcp"
+			}
+			remote := item.Remote
+			if remote == 0 {
+				remote = item.PortRemote
+			}
+			if remote == 0 {
+				remote = 3005
+			}
+			source := item.Source
+			if source == "" {
+				source = net.JoinHostPort(item.LocalIP, strconv.Itoa(item.PortLocal))
+			}
+			console.AddClient(console.ClientInfo{
+				Name:     item.Name,
+				Protocol: proto,
+				Source:   source,
+				Remote:   remote,
+			})
+		}
+	}
+
+	sigCh := make(chan os.Signal, 1)
+	signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)
+
+	go func() {
+		for s := range sigCh {
+			if s == syscall.SIGTERM {
+				console.Stop()
+				os.Exit(0)
+			}
+			logger.LogFormatCmd("D", "console.exit.help")
+		}
+	}()
+
+	console.Start()
 
 	wg.Wait()
 }

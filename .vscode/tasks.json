@@ -1,0 +1,36 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build",
+      "type": "shell",
+      "command": "go build -ldflags=\"-s -w\" -o ./dist/flwt_win64.exe ./cmd/app/main.go",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": ["$go"]
+    },
+    {
+      "label": "build:win32",
+      "type": "shell",
+      "command": "go build -ldflags=\"-s -w\" -o ./dist/flwt_win32.exe ./cmd/app/main.go",
+      "group": "build",
+      "problemMatcher": ["$go"]
+    },
+    {
+      "label": "build:linux64",
+      "type": "shell",
+      "command": "cmd /c \"set CGO_ENABLED=0 && set GOOS=linux && set GOARCH=amd64 && go build -ldflags=\"-s -w\" -o ./dist/flwt_linux64 ./cmd/app/main.go\"",
+      "group": "build",
+      "problemMatcher": ["$go"]
+    },
+    {
+      "label": "build:all",
+      "type": "shell",
+      "command": "build.bat",
+      "group": "build",
+      "problemMatcher": ["$go"]
+    }
+  ]
+}
